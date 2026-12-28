@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>教师工作台 · 教学事务一站式管理</title>
+<style>
+:root{
+  --accent:#2b6cb0; --accent2:#4c9aff; --bg1:#e8f2ff; --bg2:#f6f9ff; --bg3:#dbeafe;
+  --ink:#1e293b; --muted:#64748b; --line:rgba(148,163,184,.28);
+  --card:rgba(255,255,255,.76); --card-strong:rgba(255,255,255,.92);
+  --ok:#15803d; --warn:#b45309; --danger:#dc2626;
+  --shadow:0 10px 30px rgba(30,58,138,.08); --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 45%,var(--bg3) 100%);background-attachment:fixed;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+.app{display:flex;min-height:100vh}
+/* 侧栏 */
+.sidebar{width:238px;flex:0 0 238px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px;background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.62));backdrop-filter:blur(18px);border-right:1px solid var(--line);box-shadow:var(--shadow);z-index:40;transition:width .22s,flex-basis .22s}
+.sidebar.collapsed{width:76px;flex-basis:76px}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.brand-logo{width:40px;height:40px;flex:0 0 40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:18px;box-shadow:0 6px 14px rgba(43,108,176,.28)}
+.brand-txt b{display:block;font-size:16px;letter-spacing:.3px;white-space:nowrap}
+.brand-txt span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;margin-top:2px}
+.sidebar.collapsed .brand-txt,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-group{display:none}
+.nav{overflow-y:auto;flex:1;padding-right:2px;scrollbar-width:thin}
+.nav::-webkit-scrollbar{width:5px}.nav::-webkit-scrollbar-thumb{background:rgba(148,163,184,.4);border-radius:9px}
+.nav-group{font-size:11px;color:var(--muted);padding:10px 10px 4px;letter-spacing:1px}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;margin:2px 0;border:0;border-radius:11px;background:transparent;color:var(--ink);font-size:14px;text-align:left;transition:.16s;white-space:nowrap}
+.nav-item:hover{background:rgba(255,255,255,.8)}
+.nav-item.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 5px 14px rgba(43,108,176,.24)}
+.nav-ico{font-size:17px;width:22px;text-align:center;flex:0 0 22px}
+.sidebar-foot{padding-top:10px;border-top:1px solid var(--line)}
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,.36);z-index:35}
+/* 主区 */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 20px;background:rgba(255,255,255,.62);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.icon-btn{width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.75);display:grid;place-items:center;font-size:17px;flex:0 0 auto}
+.icon-btn:hover{background:#fff}
+.top-title{font-size:17px;font-weight:700;margin-right:auto;white-space:nowrap}
+.top-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.82);font-size:13px}
+.pill select,.pill input{border:0;background:transparent;outline:0;max-width:150px;font-size:13px}
+.content{padding:20px;max-width:1440px;width:100%;margin:0 auto}
+/* 通用卡片与排版 */
+.card{background:var(--card);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.75);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card h2,.card h3{margin:0 0 12px;font-size:16px}
+.card h3{font-size:15px}
+.sub{color:var(--muted);font-size:12px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.head-row h1{font-size:22px;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.9);font-size:13px;font-weight:600;transition:.15s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(30,58,138,.1)}
+.btn.primary{border-color:transparent;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.btn.danger{color:var(--danger);border-color:rgba(220,38,38,.3)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:12px}
+.btn.ghost{background:transparent}
+.kpi{background:var(--card-strong);border-radius:14px;padding:16px;border:1px solid rgba(255,255,255,.8);box-shadow:var(--shadow)}
+.kpi .k-ico{font-size:20px}
+.kpi .k-val{font-size:28px;font-weight:800;line-height:1.2;margin:6px 0 2px;color:var(--accent)}
+.kpi .k-lab{font-size:12px;color:var(--muted)}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(43,108,176,.1);color:var(--accent);white-space:nowrap}
+.tag.green{background:rgba(21,128,61,.12);color:var(--ok)}
+.tag.orange{background:rgba(180,83,9,.12);color:var(--warn)}
+.tag.red{background:rgba(220,38,38,.12);color:var(--danger)}
+.tag.gray{background:rgba(100,116,139,.12);color:var(--muted)}
+/* 表格 */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px;background:rgba(255,255,255,.5)}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:rgba(241,245,249,.8);font-weight:700;color:#475569;font-size:12px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:rgba(255,255,255,.7)}
+.ops{display:flex;gap:6px}
+.link-btn{border:0;background:none;color:var(--accent);font-size:12px;font-weight:600;padding:3px 5px}
+.link-btn.del{color:var(--danger)}
+/* 表单 */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:12px;font-weight:700;color:#475569}
+.inp{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.92);font-size:16px;outline:0;transition:.15s}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,108,176,.12)}
+textarea.inp{min-height:92px;resize:vertical}
+.form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .inp{width:auto;min-width:160px;max-width:280px}
+/* 列表项 */
+.item-list{display:flex;flex-direction:column;gap:8px}
+.item-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.72);border:1px solid var(--line);flex-wrap:wrap}
+.item-row .grow{flex:1;min-width:140px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+.dot.done{background:var(--ok)}
+.empty{text-align:center;padding:34px 12px;color:var(--muted);font-size:13px}
+/* 弹窗 */
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.42);backdrop-filter:blur(3px);z-index:80;display:grid;place-items:center;padding:16px}
+.modal{width:min(560px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:18px;box-shadow:0 24px 60px rgba(15,23,42,.25);padding:20px}
+.modal h3{margin:0 0 16px;font-size:17px}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.toast-root{position:fixed;right:18px;bottom:18px;z-index:99;display:flex;flex-direction:column;gap:8px}
+.toast{padding:11px 16px;border-radius:11px;background:#1e293b;color:#fff;font-size:13px;box-shadow:0 8px 24px rgba(15,23,42,.25);animation:in .2s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 课表 */
+.tt{display:grid;grid-template-columns:74px repeat(5,minmax(108px,1fr));gap:6px;min-width:640px}
+.tt-h{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;text-align:center;padding:9px 4px;border-radius:9px;font-size:12px;font-weight:700}
+.tt-p{background:rgba(241,245,249,.85);border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#475569}
+.tt-c{min-height:62px;border:1px dashed var(--line);border-radius:10px;padding:7px;background:rgba(255,255,255,.55);font-size:12px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.tt-c.has{border-style:solid;border-color:rgba(43,108,176,.25);background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(219,234,254,.55))}
+.tt-c.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.tt-c b{font-size:13px}.tt-c small{color:var(--muted)}
+/* 座位 */
+.seat-grid{display:grid;gap:8px;overflow-x:auto;padding:6px}
+.seat{min-height:62px;border:1.5px dashed var(--line);border-radius:12px;background:rgba(255,255,255,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;cursor:pointer;transition:.15s;padding:4px;text-align:center}
+.seat.occupied{border-style:solid;border-color:rgba(43,108,176,.35);background:rgba(255,255,255,.95);box-shadow:0 3px 10px rgba(30,58,138,.07);font-weight:700}
+.seat.picked{outline:3px solid var(--accent);outline-offset:1px}
+.seat span{font-size:11px;color:var(--muted);font-weight:400}
+.podium{text-align:center;padding:8px;margin-bottom:12px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:13px;font-weight:700;letter-spacing:4px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;cursor:pointer;margin:0 6px 6px 0}
+.chip.picked{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+/* 主题切换色块 */
+.swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.swatch{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15);padding:0}
+.swatch.on{box-shadow:0 0 0 2px var(--ink)}
+/* 图表 */
+.chart{width:100%;height:auto;display:block}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12px;margin:6px 0}
+.bar-row .bar-lab{width:76px;flex:0 0 76px;color:var(--muted)}
+.bar-track{flex:1;height:14px;border-radius:99px;background:rgba(148,163,184,.18);overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.bar-row .bar-num{width:42px;text-align:right;font-weight:700}
+/* 响应式 */
+@media(max-width:1080px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){
+  .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);width:252px;flex-basis:252px;transition:transform .22s}
+  .sidebar.open{transform:none}
+  .sidebar.collapsed{width:252px;flex-basis:252px}
+  .sidebar.collapsed .brand-txt,.sidebar.collapsed .nav-label,.sidebar.collapsed .nav-group{display:block}
+  .overlay.show{display:block}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .content{padding:14px}
+  .topbar{padding:10px 12px}
+  .top-title{font-size:15px}
+  .form-row{grid-template-columns:1fr}
+  .btn,.icon-btn{min-height:44px}
+  .pill{height:44px}
+  .inp{min-height:44px}
+  .seat{min-height:54px}
+}
+@media print{
+  .sidebar,.topbar,.overlay,.toolbar,.btn,.no-print,.toast-root{display:none!important}
+  .content{padding:0;max-width:none}
+  .card{box-shadow:none;border:1px solid #cbd5e1;background:#fff;break-inside:avoid}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">师</div>
+      <div class="brand-txt"><b>教师工作台</b><span id="brandSub">教学事务一站式管理</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-foot">
+      <button class="nav-item" data-act="toggleSidebar" title="收起/展开导航"><span class="nav-ico">⇔</span><span class="nav-label">收起菜单</span></button>
+    </div>
+  </aside>
+  <div class="overlay" id="overlay" data-act="closeSidebar"></div>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" data-act="toggleSidebar" title="菜单">☰</button>
+      <div class="top-title" id="topTitle">首页概览</div>
+      <div class="top-tools">
+        <label class="pill">班级
+          <select id="classSelect" data-act="switchClass"></select>
+        </label>
+        <label class="pill">🔍
+          <input id="quickSearch" placeholder="搜索学生" autocomplete="off">
+        </label>
+        <div class="pill" title="一键切换配色">
+          <span style="font-size:12px;color:var(--muted)">配色</span>
+          <div class="swatches" id="swatches"></div>
+        </div>
+      </div>
+    </header>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+<div id="modalRoot"></div>
+<div class="toast-root" id="toastRoot"></div>
+<script>
+'use strict';
+/* ========== 常量与工具 ========== */
+const KEY='teacher_workbench_v1';
+const THEMES=[
+  {name:'晴空蓝',a:'#2b6cb0',b:'#4c9aff',g1:'#e8f2ff',g2:'#f6f9ff',g3:'#dbeafe'},
+  {name:'青竹绿',a:'#0f766e',b:'#2dd4bf',g1:'#e6f7f3',g2:'#f4fbfa',g3:'#ccfbf1'},
+  {name:'紫藤紫',a:'#6d28d9',b:'#a78bfa',g1:'#f1ebff',g2:'#faf8ff',g3:'#ede9fe'},
+  {name:'胭脂粉',a:'#be185d',b:'#f472b6',g1:'#fdeef5',g2:'#fff8fb',g3:'#fce7f3'},
+  {name:'暖橘橙',a:'#c2410c',b:'#fb923c',g1:'#fff1e6',g2:'#fffaf5',g3:'#ffedd5'},
+  {name:'松柏绿',a:'#15803d',b:'#4ade80',g1:'#eaf8ee',g2:'#f7fdf9',g3:'#dcfce7'},
+  {name:'深海蓝',a:'#1d4ed8',b:'#60a5fa',g1:'#e8efff',g2:'#f6f9ff',g3:'#dbeafe'},
+  {name:'薰衣草',a:'#9333ea',b:'#c084fc',g1:'#f5ecff',g2:'#fbf8ff',g3:'#f3e8ff'},
+  {name:'碧海青',a:'#0e7490',b:'#22d3ee',g1:'#e7f7fb',g2:'#f5fbfd',g3:'#cffafe'},
+  {name:'琥珀棕',a:'#b45309',b:'#fbbf24',g1:'#fdf4e3',g2:'#fffcf5',g3:'#fef3c7'}
+];
+const NAV=[
+  {group:'工作总览'},
+  {id:'home',ico:'🏠',label:'首页概览'},
+  {group:'班级与教学'},
+  {id:'schedule',ico:'📅',label:'课表安排'},
+  {id:'students',ico:'👥',label:'学生名单'},
+  {id:'seating',ico:'🪑',label:'座位表'},
+  {id:'homework',ico:'📝',label:'作业管理'},
+  {group:'学情与资源'},
+  {id:'analysis',ico:'📊',label:'成绩与学情'},
+  {id:'notes',ico:'⭐',label:'学生表现'},
+  {id:'resources',ico:'📚',label:'备课资源'},
+  {group:'沟通与数据'},
+  {id:'comms',ico:'💬',label:'家校沟通'},
+  {id:'backup',ico:'💾',label:'数据管理'}
+];
+const DAYS=['周一','周二','周三','周四','周五'];
+const PERIODS=['第1节','第2节','第3节','第4节','第5节','第6节','第7节'];
+const HW_ST={assigned:{t:'已布置',c:'orange'},checking:{t:'未批改',c:'red'},checked:{t:'已批改',c:'green'}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dayIdx=()=>{const w=new Date().getDay();return w>=1&&w<=5?w-1:-1};
+const cnDate=()=>{const d=new Date();return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${DAYS[dayIdx()]||'周末'}`};
+const fmtTime=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const round1=n=>Math.round(n*10)/10;
+function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;$('#toastRoot').append(el);setTimeout(()=>el.remove(),2600)}
+function download(name,content,type){const blob=new Blob([content],{type:type||'text/plain;charset=utf-8'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function confirmBox(msg,fn){if(window.confirm(msg))fn()}
+/* ========== 数据层 ========== */
+function seed(){
+  const t=today(), d=new Date();
+  const dOff=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+  const c1='五年级(2)班',c2='五年级(5)班';
+  const names1=['李思远','王语桐','张子墨','陈欣怡','刘浩然','赵梓萱','周明轩','吴佳宁','孙嘉豪','郑可欣','黄俊熙','林诗涵','徐一诺','马晨曦','胡逸凡','朱悦然'];
+  const names2=['郭博文','何雨晴','高子轩','罗梓涵','梁宇辰','宋知夏','谢明哲','唐心怡','许乐瑶','邓浩宇','冯书瑶','曹景行'];
+  const students=[];
+  names1.forEach((n,i)=>students.push({id:'s'+(i+1),name:n,sid:'2025'+pad(i+1),cls:c1,gender:i%2?'女':'男',note:''}));
+  names2.forEach((n,i)=>students.push({id:'t'+(i+1),name:n,sid:'2026'+pad(i+1),cls:c2,gender:i%2?'女':'男',note:''}));
+  const lessons=[];
+  const plan=[[0,'语文',c1,'本班教室'],[1,'数学',c2,'本班教室'],[2,'英语',c1,'本班教室'],[3,'数学',c1,'本班教室'],[4,'语文',c2,'本班教室'],
+    [0,'数学',c1,'本班教室'],[1,'语文',c1,'本班教室'],[2,'数学',c2,'本班教室'],[3,'英语',c2,'英语教室'],[4,'科学',c1,'实验室'],
+    [0,'英语',c1,'本班教室'],[1,'科学',c2,'实验室'],[2,'语文',c1,'本班教室'],[3,'道法',c1,'本班教室'],[4,'体育',c2,'操场'],
+    [0,'体育',c2,'操场'],[1,'道法',c1,'本班教室'],[2,'美术',c1,'美术室'],[3,'语文',c2,'本班教室'],[4,'班会',c1,'本班教室']];
+  plan.forEach((p,i)=>lessons.push({id:'l'+(i+1),day:p[0],period:Math.floor(i/5),subject:p[1],cls:p[2],room:p[3]}));
+  const homework=[
+    {id:'h1',title:'语文第五单元生字词练习',subject:'语文',cls:c1,due:dOff(-1),status:'checking',note:'重点看易错字'},
+    {id:'h2',title:'数学分数加减法练习卷',subject:'数学',cls:c1,due:dOff(0),status:'assigned',note:'第1-4题需写过程'},
+    {id:'h3',title:'英语Unit 3单词默写',subject:'英语',cls:c1,due:dOff(2),status:'assigned',note:''},
+    {id:'h4',title:'数学应用题专项',subject:'数学',cls:c2,due:dOff(1),status:'checked',note:''},
+    {id:'h5',title:'语文阅读理解训练',subject:'语文',cls:c2,due:dOff(3),status:'assigned',note:''}
+  ];
+  const exams=[{id:'e1',name:'第一单元语文测验',cls:c1,date:dOff(-14),full:100},{id:'e2',name:'第二单元语文测验',cls:c1,date:dOff(-2),full:100},{id:'e3',name:'期中数学练习',cls:c2,date:dOff(-5),full:100}];
+  const scores=[];
+  names1.forEach((n,i)=>{
+    const base=72+((i*13)%22);
+    scores.push({id:'sc'+i+'a',examId:'e1',studentId:'s'+(i+1),score:Math.min(99,base)});
+    scores.push({id:'sc'+i+'b',examId:'e2',studentId:'s'+(i+1),score:Math.min(99,base+(i%4===0?-8:(i%3?4:1)))});
+  });
+  names2.forEach((n,i)=>scores.push({id:'sc2'+i,examId:'e3',studentId:'t'+(i+1),score:70+((i*17)%28)}));
+  const notes=[
+    {id:'n1',studentId:'s2',date:dOff(-1),type:'课堂表现',score:1,content:'主动上台讲解应用题，思路清晰'},
+    {id:'n2',studentId:'s5',date:dOff(-2),type:'作业反馈',score:-1,content:'连续两次未交数学练习，已谈话提醒'},
+    {id:'n3',studentId:'s10',date:dOff(-3),type:'表扬',score:1,content:'生字词默写全对，进步明显'}
+  ];
+  const resources=[
+    {id:'r1',title:'五年级语文第五单元教案',category:'教案',subject:'语文',cls:c1,tags:'阅读,单元备课',link:'',content:'教学目标：把握课文主线，体会人物描写方法……',updated:dOff(-3)},
+    {id:'r2',title:'分数加减法课件（含例题）',category:'课件',subject:'数学',cls:c1,tags:'分数,计算',link:'',content:'异分母分数先通分再加减，结合生活情境导入。',updated:dOff(-5)},
+    {id:'r3',title:'单元测试题库：字词与古诗',category:'试题',subject:'语文',cls:c1,tags:'默写,测验',link:'',content:'1. 看拼音写词语；2. 按课文内容填空……',updated:dOff(-1)}
+  ];
+  const comms=[
+    {id:'m1',studentId:'s5',date:dOff(-2),type:'家长反馈',channel:'微信',content:'您好，本周数学练习有两次未按时提交，麻烦家校配合督促，我已安排课后补做。'},
+    {id:'m2',studentId:'',date:dOff(-1),type:'班级通知',channel:'班级群',content:'各位家长好，本周五下午进行语文单元测验，请提醒孩子带好文具并提前复习第五单元。'}
+  ];
+  const todos=[
+    {id:'td1',title:'批改语文第五单元生字词练习',due:dOff(-1),done:false,cls:c1,priority:'高'},
+    {id:'td2',title:'整理本周学情薄弱点清单',due:dOff(0),done:false,cls:c1,priority:'中'},
+    {id:'td3',title:'发送周五单元测验通知',due:dOff(1),done:false,cls:c1,priority:'中'}
+  ];
+  return {meta:{version:1,teacher:'张老师',school:'示例学校',theme:0,currentClass:c1},classes:[c1,c2],students,lessons,homework,exams,scores,notes,resources,comms,todos,seating:{}};
+}
+let DB;
+function load(){try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.meta&&Array.isArray(o.students)){DB=o;return}}}catch(e){}DB=seed();save()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('本地存储不可用，请及时导出备份')}}
+function curClass(){return DB.meta.currentClass||DB.classes[0]}
+function applyTheme(){const t=THEMES[DB.meta.theme||0]||THEMES[0];const r=document.documentElement.style;r.setProperty('--accent',t.a);r.setProperty('--accent2',t.b);r.setProperty('--bg1',t.g1);r.setProperty('--bg2',t.g2);r.setProperty('--bg3',t.g3)}
+/* ========== 通用弹窗 ========== */
+function closeModal(){$('#modalRoot').innerHTML=''}
+function openForm(title,fields,onSubmit,values){
+  values=values||{};
+  const half=fields.some(f=>f.half);
+  const bodyHtml=fields.map(f=>{
+    const v=values[f.name]==null?'':values[f.name];
+    let ctl='';
+    if(f.type==='select')ctl=`<select class="inp" name="${f.name}" ${f.required?'required':''}>${(f.options||[]).map(o=>{const val=typeof o==='object'?o.v:o,lab=typeof o==='object'?o.t:o;return `<option value="${esc(val)}" ${String(v)===String(val)?'selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
+    else if(f.type==='textarea')ctl=`<textarea class="inp" name="${f.name}" placeholder="${esc(f.ph||'')}" ${f.required?'required':''}>${esc(v)}</textarea>`;
+    else ctl=`<input class="inp" type="${f.type||'text'}" name="${f.name}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" ${f.required?'required':''} ${f.type==='number'?'step="any"':''}>`;
+    return `<div class="field" style="${half?(f.half?'':'grid-column:1/-1'):''}"><label>${esc(f.label)}${f.required?' *':''}</label>${ctl}</div>`;
+  }).join('');
+  $('#modalRoot').innerHTML=`<div class="modal-mask" data-act="maskClose"><div class="modal" onclick="event.stopPropagation()"><h3>${esc(title)}</h3><form id="dlgForm"><div class="${half?'form-row':''}">${bodyHtml}</div><div class="modal-foot"><button type="button" class="btn" data-act="closeModal">取消</button><button class="btn primary" type="submit">保存</button></div></form></div></div>`;
+  $('#dlgForm').addEventListener('submit',e=>{e.preventDefault();const d={};new FormData(e.target).forEach((val,k)=>d[k]=String(val).trim());closeModal();onSubmit(d)});
+}
+function openText(title,html){$('#modalRoot').innerHTML=`<div class="modal-mask" data-act="maskClose"><div class="modal" onclick="event.stopPropagation()"><h3>${esc(title)}</h3><div>${html}</div><div class="modal-foot"><button class="btn" data-act="closeModal">关闭</button></div></div></div>`}
+/* ========== 视图渲染 ========== */
+let VIEW='home';
+const studentName=id=>{const s=DB.students.find(x=>x.id===id);return s?s.name:'—'};
+const findStudent=q=>DB.students.find(s=>s.name.includes(q)||s.sid.includes(q)||(s.pinyin&&s.pinyin.includes(q)));
+function pageHead(title,desc,btns){return `<div class="head-row"><div><h1>${esc(title)}</h1><div class="sub">${esc(desc)}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap">${btns||''}</div></div>`}
+function vHome(){
+  const c=curClass(), t=today(), di=dayIdx();
+  const todayLessons=DB.lessons.filter(l=>l.day===di&&l.cls===c).sort((a,b)=>a.period-b.period);
+  const allToday=DB.lessons.filter(l=>l.day===di).sort((a,b)=>a.period-b.period);
+  const pending=DB.todos.filter(x=>!x.done).sort((a,b)=>a.due.localeCompare(b.due));
+  const overdue=pending.filter(x=>x.due<t);
+  const checking=DB.homework.filter(h=>h.status!=='checked'&&h.cls===c);
+  const clsStu=DB.students.filter(s=>s.cls===c);
+  const ex=DB.exams.filter(e=>e.cls===c).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const exScores=ex?DB.scores.filter(s=>s.examId===ex.id).map(s=>s.score):[];
+  const hour=new Date().getHours();
+  const greet=hour<11?'早上好':hour<14?'中午好':hour<18?'下午好':'晚上好';
+  const focus=ex?DB.scores.filter(s=>s.examId===ex.id&&s.score<60).map(s=>studentName(s.studentId)):[];
+  return pageHead(`${greet}，${esc(DB.meta.teacher)}老师`,`${cnDate()} · ${esc(c)} · 今天也要一点点变好`,
+    `<button class="btn primary" data-act="addTodo">＋ 记一笔待办</button><button class="btn" data-act="go" data-v="backup">💾 数据备份</button>`)
+  +`<div class="grid g4" style="margin-bottom:14px">
+    <div class="kpi"><div class="k-ico">📅</div><div class="k-val">${allToday.length}</div><div class="k-lab">今日总课时（本班 ${todayLessons.length} 节）</div></div>
+    <div class="kpi"><div class="k-ico">✅</div><div class="k-val">${pending.length}</div><div class="k-lab">待办未完成${overdue.length?` · <span style="color:var(--danger)">${overdue.length} 项逾期</span>`:''}</div></div>
+    <div class="kpi"><div class="k-ico">📝</div><div class="k-val">${checking.length}</div><div class="k-lab">本班待处理作业</div></div>
+    <div class="kpi"><div class="k-ico">👥</div><div class="k-val">${clsStu.length}</div><div class="k-lab">本班学生人数</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="head-row"><h3>📅 今日课程</h3><button class="btn sm" data-act="go" data-v="schedule">编辑课表</button></div>
+      ${allToday.length?`<div class="item-list">${allToday.map(l=>`<div class="item-row"><span class="tag ${l.cls===c?'':'gray'}">${esc(PERIODS[l.period])}</span><span class="grow"><b>${esc(l.subject)}</b> · ${esc(l.cls)}</span><span class="sub">${esc(l.room||'')}</span></div>`).join('')}</div>`:'<div class="empty">今天没有排课</div>'}
+    </div>
+    <div class="card"><div class="head-row"><h3>✅ 待办提醒</h3><button class="btn sm" data-act="addTodo">＋ 新增</button></div>
+      ${pending.length?`<div class="item-list">${pending.map(x=>`<div class="item-row"><button class="btn sm" data-act="toggleTodo" data-id="${x.id}" title="标记完成">○</button><span class="grow">${esc(x.title)}<div class="sub">${esc(x.cls||'全部')} · 截止 ${esc(x.due)}</div></span><span class="tag ${x.due<t?'red':x.due===t?'orange':'gray'}">${x.due<t?'逾期':x.due===t?'今天':'待办'}</span><button class="link-btn del" data-act="delTodo" data-id="${x.id}">删除</button></div>`).join('')}</div>`:'<div class="empty">待办已全部清空，辛苦了</div>'}
+    </div>
+    <div class="card"><div class="head-row"><h3>📝 待处理作业</h3><button class="btn sm" data-act="go" data-v="homework">全部作业</button></div>
+      ${checking.length?`<div class="item-list">${checking.map(h=>`<div class="item-row"><span class="tag ${HW_ST[h.status].c}">${HW_ST[h.status].t}</span><span class="grow"><b>${esc(h.title)}</b><div class="sub">${esc(h.subject)} · 截止 ${esc(h.due)}</div></span><button class="btn sm" data-act="hwNext" data-id="${h.id}">推进状态</button></div>`).join('')}</div>`:'<div class="empty">本班作业已全部批改完成</div>'}
+    </div>
+    <div class="card"><div class="head-row"><h3>📊 学情速览</h3><button class="btn sm" data-act="go" data-v="analysis">详情</button></div>
+      ${ex?`<div class="grid g3" style="margin-bottom:10px">
+        <div class="kpi" style="padding:12px"><div class="k-val" style="font-size:22px">${round1(avg(exScores))}</div><div class="k-lab">最近均分</div></div>
+        <div class="kpi" style="padding:12px"><div class="k-val" style="font-size:22px" >${exScores.length?Math.max(...exScores):'—'}</div><div class="k-lab">最高分</div></div>
+        <div class="kpi" style="padding:12px"><div class="k-val" style="font-size:22px;color:${focus.length?'var(--danger)':'var(--ok)'}">${focus.length}</div><div class="k-lab">不及格人数</div></div>
+      </div><div class="sub">${esc(ex.name)} · ${esc(ex.date)}</div>${focus.length?`<div style="margin-top:8px"><span class="tag red">需关注</span> ${focus.map(esc).join('、')}</div>`:'<div style="margin-top:8px"><span class="tag green">全员达标</span></div>'}`
+      :'<div class="empty">暂无考试记录，去「成绩与学情」录入</div>'}
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="head-row"><h3>🚀 常用功能</h3></div>
+    <div class="grid g4">${[['students','👥','学生名单','花名册与信息维护'],['seating','🪑','座位表','排座与随机互换'],['resources','📚','备课资源','教案课件试题归档'],['comms','💬','家校沟通','通知与成长评语']].map(x=>`<button class="kpi" style="text-align:left;border:0;cursor:pointer" data-act="go" data-v="${x[0]}"><div class="k-ico">${x[1]}</div><div style="font-weight:700;margin-top:6px">${x[2]}</div><div class="sub">${x[3]}</div></button>`).join('')}</div>
+  </div>`;
+}
+function vSchedule(){
+  const c=curClass(), di=dayIdx();
+  return pageHead('课表安排',`当前班级：${esc(c)} · 点击格子可新增或编辑课程`,
+    `<button class="btn primary" data-act="editLesson">＋ 添加课程</button><button class="btn" data-act="copySchedule">复制本班课表到其他班</button>`)
+  +`<div class="card"><div class="table-wrap"><div class="tt">
+    <div class="tt-h">节次</div>${DAYS.map((d,i)=>`<div class="tt-h" ${i===di?'style="box-shadow:inset 0 0 0 2px #fff"':''}>${d}${i===di?' · 今天':''}</div>`).join('')}
+    ${PERIODS.map((p,pi)=>`<div class="tt-p">${p}</div>`+DAYS.map((_,day)=>{
+      const l=DB.lessons.find(x=>x.cls===c&&x.day===day&&x.period===pi);
+      return `<div class="tt-c ${l?'has':''} ${day===di?'today':''}" data-act="editLesson" data-day="${day}" data-period="${pi}">${l?`<b>${esc(l.subject)}</b><small>${esc(l.room||'')}</small>`:'<small style="color:var(--muted)">＋ 添加</small>'}</div>`;
+    }).join('')).join('')}
+  </div></div></div>`;
+}
+function vStudents(){
+  const q=($('#quickSearch')&&$('#quickSearch').value||'').trim();
+  const c=curClass();
+  let list=DB.students.filter(s=>!q||s.name.includes(q)||s.sid.includes(q)||s.note.includes(q));
+  if(!q&&DB.classes.length>1)list=list.filter(s=>s.cls===c);
+  return pageHead('学生名单',`共 ${DB.students.length} 名学生 · 当前显示 ${list.length} 人`,
+    `<button class="btn primary" data-act="addStudent">＋ 新增学生</button><button class="btn" data-act="importStudents">批量导入名单</button><button class="btn" data-act="exportStudents">导出 CSV</button>`)
+  +`<div class="card"><div class="toolbar"><span class="sub">${q?`搜索「${esc(q)}」的全部结果`:`当前班级：${esc(c)}`}</span>
+    <button class="btn sm" data-act="clearSearch">显示全部</button></div>
+    <div class="table-wrap"><table><thead><tr><th>姓名</th><th>学号</th><th>班级</th><th>性别</th><th>备注</th><th>操作</th></tr></thead><tbody>
+    ${list.length?list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.sid)}</td><td><span class="tag">${esc(s.cls)}</span></td><td>${esc(s.gender||'—')}</td><td>${esc(s.note||'—')}</td><td><div class="ops"><button class="link-btn" data-act="editStudent" data-id="${s.id}">编辑</button><button class="link-btn del" data-act="delStudent" data-id="${s.id}">删除</button></div></td></tr>`).join(''):'<tr><td colspan="6"><div class="empty">暂无学生，点击「新增学生」或「批量导入名单」</div></td></tr>'}
+    </tbody></table></div></div>`;
+}
+function seatData(c){
+  const rows=5,cols=6,key=c;
+  if(!DB.seating[key])DB.seating[key]={rows,cols,map:Array(rows*cols).fill(null)};
+  const sd=DB.seating[key];
+  if(!Array.isArray(sd.map)||sd.map.length!==sd.rows*sd.cols)sd.map=Array(sd.rows*sd.cols).fill(null);
+  return sd;
+}
+function vSeating(){
+  const c=curClass(), sd=seatData(c);
+  const clsStu=DB.students.filter(s=>s.cls===c);
+  const picked=window.__pickedSeatStudent||'';
+  const colCount=sd.cols;
+  return pageHead('座位表',`${esc(c)} · 先点学生再点座位即可入座，也可拖拽互换`,
+    `<button class="btn" data-act="seatLayout">行列设置</button><button class="btn" data-act="seatRandom">🎲 随机排座</button><button class="btn" data-act="seatClear">清空座位</button><button class="btn primary" data-act="print">🖨️ 打印座位表</button>`)
+  +`<div class="card"><div class="podium">讲 台</div>
+    <div class="seat-grid" style="grid-template-columns:repeat(${colCount},minmax(88px,1fr))">
+      ${sd.map.map((sid,i)=>{const s=clsStu.find(x=>x.id===sid);return `<div class="seat ${s?'occupied':''} ${picked==='seat:'+i?'picked':''}" data-act="seatClick" data-i="${i}" draggable="${!!s}">${s?`<b>${esc(s.name)}</b><span>${esc(s.sid||'')}</span>`:`<span style="font-size:18px">＋</span><span>空位</span>`}</div>`}).join('')}
+    </div>
+    <div style="margin-top:16px"><div class="sub" style="margin-bottom:8px">待安排学生（点击选中）</div>
+      ${clsStu.length?clsStu.map(s=>`<button class="chip ${picked===s.id?'picked':''}" data-act="pickStudent" data-id="${s.id}">${esc(s.name)}</button>`).join(''):'<div class="empty">该班暂无学生</div>'}
+    </div>
+  </div>`;
+}
+function vHomework(){
+  const c=curClass(), f=window.__hwFilter||'all';
+  const list=DB.homework.filter(h=>(f==='all'||h.cls===c)&&(f==='all'||h.status===f)).sort((a,b)=>a.due.localeCompare(b.due));
+  const t=today();
+  return pageHead('作业管理',`共 ${DB.homework.length} 项作业 · 三态流转：已布置 → 未批改 → 已批改`,
+    `<button class="btn primary" data-act="addHomework">＋ 布置作业</button>`)
+  +`<div class="toolbar">${[['all','全部'],['assigned','已布置'],['checking','未批改'],['checked','已批改']].map(x=>`<button class="btn sm ${f===x[0]?'primary':''}" data-act="hwFilter" data-v="${x[0]}">${x[1]}</button>`).join('')}
+    <span class="sub">${f==='all'?'显示所有班级':'仅显示 '+esc(c)}</span></div>
+  <div class="card"><div class="table-wrap"><table><thead><tr><th>作业标题</th><th>科目</th><th>班级</th><th>截止日期</th><th>状态</th><th>备注</th><th>操作</th></tr></thead><tbody>
+  ${list.length?list.map(h=>`<tr><td><b>${esc(h.title)}</b></td><td>${esc(h.subject)}</td><td>${esc(h.cls)}</td><td><span class="${h.due<t&&h.status!=='checked'?'tag red':''}">${esc(h.due)}</span></td><td><span class="tag ${HW_ST[h.status].c}">${HW_ST[h.status].t}</span></td><td class="sub">${esc(h.note||'—')}</td><td><div class="ops"><button class="link-btn" data-act="hwNext" data-id="${h.id}">推进</button><button class="link-btn" data-act="editHomework" data-id="${h.id}">编辑</button><button class="link-btn del" data-act="delHomework" data-id="${h.id}">删除</button></div></td></tr>`).join(''):'<tr><td colspan="7"><div class="empty">暂无作业记录</div></td></tr>'}
+  </tbody></table></div></div>`;
+}
+function vAnalysis(){
+  const c=curClass(), exs=DB.exams.filter(e=>e.cls===c).sort((a,b)=>a.date.localeCompare(b.date));
+  const sel=window.__examSel||(exs[exs.length-1]&&exs[exs.length-1].id);
+  const ex=exs.find(e=>e.id===sel)||exs[exs.length-1];
+  const clsStu=DB.students.filter(s=>s.cls===c);
+  const rows=ex?DB.scores.filter(s=>s.examId===ex.id).map(s=>({stu:clsStu.find(x=>x.id===s.studentId),score:s.score})).filter(x=>x.stu).sort((a,b)=>b.score-a.score):[];
+  const vals=rows.map(r=>r.score);
+  const bands=[['90+',vals.filter(v=>v>=90).length],['80-89',vals.filter(v=>v>=80&&v<90).length],['70-79',vals.filter(v=>v>=70&&v<80).length],['60-69',vals.filter(v=>v>=60&&v<70).length],['<60',vals.filter(v=>v<60).length]];
+  let chart='';
+  if(exs.length){
+    const pts=exs.map(e=>{const vs=DB.scores.filter(s=>s.examId===e.id).map(s=>s.score);return avg(vs)});
+    const W=520,H=140,padX=40,padY=18;
+    const xy=pts.map((v,i)=>[padX+(exs.length===1?W/2-padX:i*(W-2*padX)/(exs.length-1)),H-padY-(v/100)*(H-2*padY)]);
+    chart=`<svg class="chart" viewBox="0 0 ${W} ${H+26}"><line x1="${padX}" y1="${H-padY}" x2="${W-padX}" y2="${H-padY}" stroke="#cbd5e1"/>
+      <polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${xy.map(p=>p.join(',')).join(' ')}"/>
+      ${xy.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="var(--accent)"/><text x="${p[0]}" y="${p[1]-10}" text-anchor="middle" font-size="11" fill="var(--ink)">${round1(pts[i])}</text><text x="${p[0]}" y="${H+14}" text-anchor="middle" font-size="10" fill="var(--muted)">${esc(exs[i].name.slice(0,7))}</text>`).join('')}
+    </svg>`;
+  }
+  const weak=rows.filter(r=>r.score<60).map(r=>r.stu.name);
+  return pageHead('成绩与学情',`${esc(c)} · 录入考试分数后自动统计均分、排名、进退步与分层`,
+    `<button class="btn primary" data-act="addExam">＋ 新增考试</button><button class="btn" data-act="editScores">✏️ 录入 / 修改成绩</button>`)
+  +`<div class="toolbar"><span class="sub">选择考试：</span><select class="inp" style="max-width:260px" data-act="pickExam">${exs.map(e=>`<option value="${e.id}" ${ex&&ex.id===e.id?'selected':''}>${esc(e.name)} (${esc(e.date)})</option>`).join('')}</select></div>
+  <div class="grid g4" style="margin-bottom:14px">
+    <div class="kpi"><div class="k-val">${rows.length}</div><div class="k-lab">参与人数</div></div>
+    <div class="kpi"><div class="k-val">${round1(avg(vals))}</div><div class="k-lab">平均分</div></div>
+    <div class="kpi"><div class="k-val">${vals.length?Math.max(...vals):'—'}</div><div class="k-lab">最高分</div></div>
+    <div class="kpi"><div class="k-val" style="color:${weak.length?'var(--danger)':'var(--ok)'}">${weak.length}</div><div class="k-lab">不及格人数</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>📈 历次考试均分趋势</h3>${chart||'<div class="empty">暂无数据</div>'}</div>
+    <div class="card"><h3>📊 分数段分布</h3>${bands.map(b=>`<div class="bar-row"><span class="bar-lab">${b[0]}</span><div class="bar-track"><div class="bar-fill" style="width:${vals.length?b[1]/vals.length*100:0}%"></div></div><span class="bar-num">${b[1]}人</span></div>`).join('')}
+      <div style="margin-top:14px">${weak.length?`<span class="tag red">重点辅导</span> ${weak.map(esc).join('、')}`:'<span class="tag green">本场无不及格学生</span>'}</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="head-row"><h3>🏆 成绩排名与进退步</h3></div>
+    <div class="table-wrap"><table><thead><tr><th>名次</th><th>姓名</th><th>分数</th><th>等级</th><th>较上次</th></tr></thead><tbody>
+    ${rows.length?rows.map((r,i)=>{
+      const prev=exs.length>1?DB.scores.find(s=>s.studentId===r.stu.id&&s.examId===exs[exs.length-2].id):null;
+      const diff=prev?r.score-prev.score:null;
+      return `<tr><td>${i+1}</td><td><b>${esc(r.stu.name)}</b></td><td>${r.score}</td><td><span class="tag ${r.score>=90?'green':r.score<60?'red':'orange'}">${r.score>=90?'优秀':r.score>=60?'达标':'待提升'}</span></td><td>${diff==null?'—':`<span style="color:${diff>=0?'var(--ok)':'var(--danger)'}">${diff>=0?'↑ +'+diff:'↓ '+diff}</span>`}</td></tr>`;
+    }).join(''):'<tr><td colspan="5"><div class="empty">该场考试尚未录入成绩</div></td></tr>'}
+    </tbody></table></div></div>`;
+}
+function vNotes(){
+  const c=curClass(), q=($('#quickSearch')&&$('#quickSearch').value||'').trim();
+  const list=DB.notes.filter(n=>{const s=DB.students.find(x=>x.id===n.studentId);return s&&(s.cls===c||q)&&(!q||s.name.includes(q))}).sort((a,b)=>b.date.localeCompare(a.date));
+  return pageHead('学生表现',`${esc(c)} · 记录课堂、作业、纪律与表扬，作为家校沟通依据`,
+    `<button class="btn primary" data-act="addNote">＋ 记录表现</button>`)
+  +`<div class="card"><div class="table-wrap"><table><thead><tr><th>日期</th><th>学生</th><th>类型</th><th>增减</th><th>记录内容</th><th>操作</th></tr></thead><tbody>
+  ${list.length?list.map(n=>`<tr><td>${esc(n.date)}</td><td><b>${esc(studentName(n.studentId))}</b></td><td><span class="tag ${Number(n.score)>0?'green':Number(n.score)<0?'red':'gray'}">${esc(n.type)}</span></td><td>${Number(n.score)>0?'+'+n.score:Number(n.score)<0?n.score:'0'}</td><td style="white-space:normal;min-width:220px">${esc(n.content)}</td><td><button class="link-btn del" data-act="delNote" data-id="${n.id}">删除</button></td></tr>`).join(''):'<tr><td colspan="6"><div class="empty">暂无表现记录</div></td></tr>'}
+  </tbody></table></div></div>`;
+}
+function vResources(){
+  const cat=window.__resCat||'全部', q=window.__resQ||'';
+  const list=DB.resources.filter(r=>(cat==='全部'||r.category===cat)&&(!q||(r.title+r.tags+r.subject+r.content).toLowerCase().includes(q.toLowerCase()))).sort((a,b)=>b.updated.localeCompare(a.updated));
+  return pageHead('备课资源',`共 ${DB.resources.length} 份资料 · 教案、课件、试题与素材分类沉淀`,
+    `<button class="btn primary" data-act="addResource">＋ 添加资料</button>`)
+  +`<div class="toolbar">${['全部','教案','课件','试题','素材'].map(x=>`<button class="btn sm ${cat===x?'primary':''}" data-act="resCat" data-v="${x}">${x}</button>`).join('')}
+    <input class="inp" id="resSearch" value="${esc(q)}" placeholder="搜索标题 / 标签 / 内容" data-act="resSearch"></div>
+  <div class="grid g3">${list.length?list.map(r=>`<div class="card" style="padding:14px"><div class="head-row" style="margin-bottom:8px"><h3 style="margin:0">${esc(r.title)}</h3><span class="tag">${esc(r.category)}</span></div>
+    <div class="sub" style="margin-bottom:8px">${esc(r.subject)} · ${esc(r.cls)} · ${esc(r.updated)}</div>
+    <div style="font-size:13px;white-space:pre-wrap;max-height:110px;overflow:auto;color:#475569">${esc(r.content||'—')}</div>
+    ${r.tags?`<div style="margin-top:10px">${r.tags.split(/[,，]/).filter(Boolean).map(t=>`<span class="tag gray" style="margin-right:4px">#${esc(t.trim())}</span>`).join('')}</div>`:''}
+    ${r.link?`<div style="margin-top:8px"><a href="${esc(r.link)}" target="_blank" rel="noopener">🔗 打开链接</a></div>`:''}
+    <div style="margin-top:12px;display:flex;gap:8px"><button class="btn sm" data-act="editResource" data-id="${r.id}">编辑</button><button class="btn sm danger" data-act="delResource" data-id="${r.id}">删除</button></div></div>`).join(''):'<div class="card"><div class="empty">暂无匹配资料</div></div>'}</div>`;
+}
+const examDate=id=>{const e=DB.exams.find(x=>x.id===id);return e&&e.date?e.date:''};
+function genComment(s){
+  const sc=DB.scores.filter(x=>x.studentId===s.id).sort((a,b)=>examDate(b.examId).localeCompare(examDate(a.examId)));
+  const latest=sc[0], prev=sc[1];
+  const latestScore=latest?latest.score:null;
+  const trend=latest&&prev?(latest.score-prev.score>=0?'近期成绩稳中有进':'近期成绩略有波动，需要加强巩固'):'学习态度端正，继续保持';
+  const nt=DB.notes.filter(n=>n.studentId===s.id).slice(-2).map(n=>n.content).join('；');
+  return `${s.name}同学本学期${latestScore!=null?'最近一次测验'+latestScore+'分，':''}${trend}。${nt?'课堂与作业表现：'+nt+'。':''}建议家校共同关注学习习惯与薄弱知识点，稳步提升。`;
+}
+function vComms(){
+  const c=curClass(), clsStu=DB.students.filter(s=>s.cls===c);
+  const list=DB.comms.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  return pageHead('家校沟通','生成成长评语、班级通知，并留存沟通记录',
+    `<button class="btn primary" data-act="genComment">✨ 生成成长评语</button><button class="btn" data-act="addComm">＋ 记录沟通</button>`)
+  +`<div class="grid g2">
+    <div class="card"><h3>📢 班级通知模板</h3>
+      <div class="field"><label>通知对象班级</label><select class="inp" id="noticeClass">${DB.classes.map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+      <div class="field"><label>通知主题</label><input class="inp" id="noticeTopic" placeholder="如：单元测验提醒"></div>
+      <div class="field"><label>补充说明</label><textarea class="inp" id="noticeBody" placeholder="时间、准备事项等"></textarea></div>
+      <button class="btn primary" data-act="genNotice">生成通知并复制</button>
+    </div>
+    <div class="card"><h3>📋 沟通记录（${list.length}）</h3><div class="item-list" style="max-height:360px;overflow:auto">
+      ${list.length?list.map(m=>`<div class="item-row"><span class="tag ${m.type==='班级通知'?'':'green'}">${esc(m.type)}</span><span class="grow"><b>${esc(m.studentId?studentName(m.studentId):m.type)}</b> · <span class="sub">${esc(m.date)} ${esc(m.channel)}</span><div style="white-space:normal;margin-top:4px;font-size:13px">${esc(m.content)}</div></span><button class="link-btn" data-act="copyComm" data-id="${m.id}">复制</button><button class="link-btn del" data-act="delComm" data-id="${m.id}">删</button></div>`).join(''):'<div class="empty">暂无沟通记录</div>'}
+    </div></div>
+  </div>`;
+}
+function vBackup(){
+  const counts=[['班级',DB.classes.length],['学生',DB.students.length],['课程',DB.lessons.length],['作业',DB.homework.length],['考试',DB.exams.length],['成绩',DB.scores.length],['表现记录',DB.notes.length],['备课资料',DB.resources.length],['沟通记录',DB.comms.length],['待办',DB.todos.length]];
+  return pageHead('数据管理','数据保存在本机浏览器；建议每周导出 JSON 备份',
+    `<button class="btn primary" data-act="exportJson">⬇ 导出全部 (JSON)</button><button class="btn" data-act="importJson">⬆ 导入备份 / 模板</button>`)
+  +`<div class="grid g2">
+    <div class="card"><h3>📦 当前数据概览</h3><div class="grid g2">${counts.map(c=>`<div class="item-row"><span class="grow">${c[0]}</span><b>${c[1]}</b></div>`).join('')}</div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-act="exportStudents">导出学生 CSV</button>
+        <button class="btn danger" data-act="clearAll">清空全部数据</button>
+        <button class="btn" data-act="resetDemo">恢复示例数据</button>
+      </div></div>
+    <div class="card"><h3>🎨 外观与身份设置</h3>
+      <div class="field"><label>教师称呼</label><input class="inp" id="setTeacher" value="${esc(DB.meta.teacher)}"></div>
+      <div class="field"><label>学校名称</label><input class="inp" id="setSchool" value="${esc(DB.meta.school)}"></div>
+      <div class="field"><label>主题配色（10 种一键切换）</label><div class="swatches">${THEMES.map((t,i)=>`<button class="swatch ${i===(DB.meta.theme||0)?'on':''}" style="background:${t.a}" title="${t.name}" data-act="setTheme" data-v="${i}"></button>`).join('')}</div></div>
+      <button class="btn primary" data-act="saveSettings">保存设置</button>
+    </div>
+  </div>`;
+}
+const VIEWS={home:vHome,schedule:vSchedule,students:vStudents,seating:vSeating,homework:vHomework,analysis:vAnalysis,notes:vNotes,resources:vResources,comms:vComms,backup:vBackup};
+function render(){
+  applyTheme();
+  const item=NAV.find(n=>n.id===VIEW)||NAV[1];
+  $('#topTitle').textContent=item.label;
+  $('#brandSub').textContent=DB.meta.school||'教学事务一站式管理';
+  $('#nav').innerHTML=NAV.map(n=>n.group?`<div class="nav-group">${esc(n.group)}</div>`:`<button class="nav-item ${n.id===VIEW?'active':''}" data-act="go" data-v="${n.id}"><span class="nav-ico">${n.ico}</span><span class="nav-label">${esc(n.label)}</span></button>`).join('');
+  $('#classSelect').innerHTML=DB.classes.map(c=>`<option ${c===curClass()?'selected':''}>${esc(c)}</option>`).join('');
+  $('#swatches').innerHTML=THEMES.map((t,i)=>`<button class="swatch ${i===(DB.meta.theme||0)?'on':''}" style="background:${t.a}" title="${t.name}" data-act="setTheme" data-v="${i}"></button>`).join('');
+  $('#view').innerHTML=(VIEWS[VIEW]||vHome)();
+  if(window.innerWidth<=820)$('#sidebar').classList.remove('open');
+}
+function go(v){VIEW=v;window.__hwFilter='all';window.__resCat='全部';window.__resQ='';render();window.scrollTo(0,0)}
+/* ========== CSV / JSON 工具 ========== */
+function csvCell(v){const s=String(v==null?'':v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function exportStudents(){const rows=[['姓名','学号','班级','性别','备注'],...DB.students.map(s=>[s.name,s.sid,s.cls,s.gender,s.note])];download('学生名单.csv','\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('学生名单已导出')}
+function importStudentsDlg(){
+  openText('批量导入学生名单',`<div class="sub" style="margin-bottom:10px">每行一名学生，支持「姓名,学号,班级,性别」或直接从 Excel / Word 表格复制粘贴（用逗号、制表符或空格分隔）。</div>
+    <textarea class="inp" id="bulkText" style="min-height:180px" placeholder="李思远,2025001,五年级(2)班,男&#10;王语桐,2025002,五年级(2)班,女"></textarea>
+    <div class="modal-foot"><button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="doImportStudents">导入并去重</button></div>`);
+}
+function doImportStudents(){
+  const txt=($('#bulkText')&&$('#bulkText').value||'').trim();
+  if(!txt){toast('请先粘贴名单');return}
+  let added=0;
+  txt.split(/\r?\n/).forEach(line=>{
+    const p=line.split(/[,，\t]+/).map(x=>x.trim()).filter(Boolean);
+    if(!p.length)return;
+    const name=p[0],sid=p[1]||'',cls=p[2]||curClass(),gender=p[3]||'';
+    if(DB.students.some(s=>s.name===name&&s.cls===cls))return;
+    DB.students.push({id:uid(),name,sid,cls,gender,note:''});added++;
+    if(!DB.classes.includes(cls))DB.classes.push(cls);
+  });
+  save();closeModal();render();toast(`成功导入 ${added} 名学生`);
+}
+/* ========== 事件动作 ========== */
+const ACT={
+  go:d=>go(d.v),
+  toggleSidebar:()=>{const el=$('#sidebar');if(window.innerWidth<=820){el.classList.toggle('open');$('#overlay').classList.toggle('show')}else el.classList.toggle('collapsed')},
+  closeSidebar:()=>{$('#sidebar').classList.remove('open');$('#overlay').classList.remove('show')},
+  closeModal:closeModal,
+  maskClose:(d,e)=>{if(e.target.classList.contains('modal-mask'))closeModal()},
+  setTheme:d=>{DB.meta.theme=Number(d.v);save();render()},
+  switchClass:d=>{DB.meta.currentClass=d.v;window.__pickedSeatStudent='';save();render()},
+  clearSearch:()=>{if($('#quickSearch'))$('#quickSearch').value='';render()},
+  print:()=>window.print(),
+  /* 待办 */
+  addTodo:()=>openForm('新增待办',[
+    {name:'title',label:'待办事项',required:true,ph:'如：批改五年级(2)班语文作业'},
+    {name:'due',label:'截止日期',type:'date',required:true,half:true},
+    {name:'priority',label:'优先级',type:'select',options:['高','中','低'],half:true},
+    {name:'cls',label:'关联班级',type:'select',options:DB.classes,half:true}
+  ],d=>{d.due=d.due||today();d.done=false;DB.todos.push({id:uid(),...d});save();render();toast('待办已添加')},{due:today(),priority:'中',cls:curClass()}),
+  toggleTodo:d=>{const x=DB.todos.find(t=>t.id===d.id);if(x){x.done=!x.done;save();render()}},
+  delTodo:d=>confirmBox('确定删除这条待办？',()=>{DB.todos=DB.todos.filter(t=>t.id!==d.id);save();render()}),
+  /* 课表 */
+  editLesson:d=>{
+    const day=d.day!=null?Number(d.day):Math.max(0,dayIdx());const period=d.period!=null?Number(d.period):0;
+    const ex=d.day!=null?DB.lessons.find(l=>l.cls===curClass()&&l.day===day&&l.period===period):null;
+    openForm(ex?'编辑课程':'添加课程',[
+      {name:'subject',label:'科目',required:true,ph:'如：语文',half:true},
+      {name:'cls',label:'班级',type:'select',options:DB.classes,half:true},
+      {name:'day',label:'星期',type:'select',options:DAYS.map((t,i)=>({v:i,t})),half:true},
+      {name:'period',label:'节次',type:'select',options:PERIODS.map((t,i)=>({v:i,t})),half:true},
+      {name:'room',label:'上课地点',ph:'如：本班教室',half:true}
+    ],f=>{
+      const o={id:ex?ex.id:uid(),subject:f.subject,cls:f.cls,day:Number(f.day),period:Number(f.period),room:f.room};
+      if(ex)DB.lessons[DB.lessons.indexOf(ex)]=o;else DB.lessons.push(o);
+      save();render();toast('课表已保存');
+    },ex||{day,period,cls:curClass()});
+  },
+  copySchedule:()=>openForm('复制课表到班级',[{name:'to',label:'目标班级',type:'select',options:DB.classes.filter(c=>c!==curClass())}],d=>{
+    const src=DB.lessons.filter(l=>l.cls===curClass());
+    src.forEach(l=>{if(!DB.lessons.some(x=>x.cls===d.to&&x.day===l.day&&x.period===l.period))DB.lessons.push({...l,id:uid(),cls:d.to})});
+    save();render();toast('课表已复制');
+  }),
+  /* 学生 */
+  addStudent:()=>openForm('新增学生',[
+    {name:'name',label:'姓名',required:true,half:true},{name:'sid',label:'学号',half:true},
+    {name:'cls',label:'班级',type:'select',options:DB.classes,half:true},{name:'gender',label:'性别',type:'select',options:['男','女'],half:true},
+    {name:'note',label:'备注',type:'textarea'}
+  ],d=>{d.id=uid();DB.students.push(d);save();render();toast('学生已添加')},{cls:curClass(),gender:'男'}),
+  editStudent:d=>{const s=DB.students.find(x=>x.id===d.id);if(!s)return;
+    openForm('编辑学生',[
+      {name:'name',label:'姓名',required:true,half:true},{name:'sid',label:'学号',half:true},
+      {name:'cls',label:'班级',type:'select',options:DB.classes,half:true},{name:'gender',label:'性别',type:'select',options:['男','女'],half:true},
+      {name:'note',label:'备注',type:'textarea'}
+    ],f=>{Object.assign(s,f);save();render();toast('已保存')},s);
+  },
+  delStudent:d=>confirmBox('确定删除该学生？相关成绩与记录不会自动删除。',()=>{DB.students=DB.students.filter(x=>x.id!==d.id);save();render()}),
+  importStudents:importStudentsDlg,
+  doImportStudents,
+  exportStudents,
+  /* 座位 */
+  pickStudent:d=>{window.__pickedSeatStudent=window.__pickedSeatStudent===d.id?'':d.id;render()},
+  seatClick:d=>{
+    const c=curClass(),sd=seatData(c),i=Number(d.i),picked=window.__pickedSeatStudent||'';
+    if(picked==='seat:'+i){window.__pickedSeatStudent='';render();return}
+    if(picked.startsWith('seat:')){
+      const from=Number(picked.slice(5));
+      [sd.map[from],sd.map[i]]=[sd.map[i],sd.map[from]];
+      window.__pickedSeatStudent='';save();render();toast(sd.map[i]?'座位已互换':'已移出座位');return;
+    }
+    if(picked){
+      const old=sd.map.indexOf(picked);if(old>=0)sd.map[old]=null;
+      sd.map[i]=picked;window.__pickedSeatStudent='';save();render();toast('已安排入座');return;
+    }
+    if(sd.map[i]){window.__pickedSeatStudent='seat:'+i;render();toast('点击另一座位可互换或移出')}
+    else{toast('请先点选上方学生，再点空位')}
+  },
+  seatLayout:()=>openForm('座位行列设置',[
+    {name:'rows',label:'行数',type:'number',required:true,half:true},{name:'cols',label:'列数',type:'number',required:true,half:true}
+  ],d=>{const sd=seatData(curClass());sd.rows=Math.max(2,Math.min(10,Number(d.rows)));sd.cols=Math.max(2,Math.min(10,Number(d.cols)));sd.map=Array(sd.rows*sd.cols).fill(null);save();render()},{rows:seatData(curClass()).rows,cols:seatData(curClass()).cols}),
+  seatRandom:()=>confirmBox('重新随机排座会清空当前座位安排，继续？',()=>{
+    const c=curClass(),sd=seatData(c);
+    const ids=DB.students.filter(s=>s.cls===c).map(s=>s.id);
+    for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+    sd.map=Array(sd.rows*sd.cols).fill(null);ids.forEach((id,i)=>{if(i<sd.map.length)sd.map[i]=id});
+    save();render();toast('已随机排座');
+  }),
+  seatClear:()=>confirmBox('确定清空本班座位？',()=>{const sd=seatData(curClass());sd.map=Array(sd.rows*sd.cols).fill(null);save();render()}),
+  /* 作业 */
+  hwFilter:d=>{window.__hwFilter=d.v;render()},
+  hwNext:d=>{const h=DB.homework.find(x=>x.id===d.id);if(!h)return;h.status=h.status==='assigned'?'checking':h.status==='checking'?'checked':'assigned';save();render();toast('状态已更新为「'+HW_ST[h.status].t+'」')},
+  addHomework:()=>openForm('布置作业',[
+    {name:'title',label:'作业标题',required:true},
+    {name:'subject',label:'科目',required:true,half:true},
+    {name:'cls',label:'班级',type:'select',options:DB.classes,half:true},
+    {name:'due',label:'截止日期',type:'date',required:true,half:true},
+    {name:'status',label:'状态',type:'select',options:[{v:'assigned',t:'已布置'},{v:'checking',t:'未批改'},{v:'checked',t:'已批改'}],half:true},
+    {name:'note',label:'备注',type:'textarea'}
+  ],d=>{d.id=uid();DB.homework.push(d);save();render();toast('作业已布置')},{cls:curClass(),due:today(),status:'assigned'}),
+  editHomework:d=>{const h=DB.homework.find(x=>x.id===d.id);if(!h)return;
+    openForm('编辑作业',[
+      {name:'title',label:'作业标题',required:true},
+      {name:'subject',label:'科目',required:true,half:true},
+      {name:'cls',label:'班级',type:'select',options:DB.classes,half:true},
+      {name:'due',label:'截止日期',type:'date',required:true,half:true},
+      {name:'status',label:'状态',type:'select',options:[{v:'assigned',t:'已布置'},{v:'checking',t:'未批改'},{v:'checked',t:'已批改'}],half:true},
+      {name:'note',label:'备注',type:'textarea'}
+    ],f=>{Object.assign(h,f);save();render();toast('已保存')},h);
+  },
+  delHomework:d=>confirmBox('确定删除该作业？',()=>{DB.homework=DB.homework.filter(x=>x.id!==d.id);save();render()}),
+  /* 成绩 */
+  pickExam:d=>{window.__examSel=d.v;render()},
+  addExam:()=>openForm('新增考试',[
+    {name:'name',label:'考试名称',required:true,ph:'如：第三单元语文测验'},
+    {name:'cls',label:'班级',type:'select',options:DB.classes,half:true},
+    {name:'date',label:'考试日期',type:'date',required:true,half:true},
+    {name:'full',label:'满分',type:'number',required:true,half:true}
+  ],d=>{d.id=uid();d.full=Number(d.full)||100;DB.exams.push(d);window.__examSel=d.id;save();render();toast('考试已创建，请录入成绩')},{cls:curClass(),date:today(),full:100}),
+  editScores:()=>{
+    const c=curClass(),exs=DB.exams.filter(e=>e.cls===c).sort((a,b)=>b.date.localeCompare(a.date));
+    if(!exs.length){toast('请先新增一场考试');return}
+    const ex=exs.find(e=>e.id===window.__examSel)||exs[0];
+    const stus=DB.students.filter(s=>s.cls===c);
+    const html=`<div class="field"><label>选择考试</label><select class="inp" id="scoreExam">${exs.map(e=>`<option value="${e.id}" ${e.id===ex.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select></div>
+      <div id="scoreRows" class="item-list" style="max-height:320px;overflow:auto">${stus.map(s=>{
+        const sc=DB.scores.find(x=>x.examId===ex.id&&x.studentId===s.id);
+        return `<div class="item-row"><span class="grow"><b>${esc(s.name)}</b> <span class="sub">${esc(s.sid)}</span></span><input class="inp" style="width:110px" type="number" step="any" data-score-stu="${s.id}" value="${sc?sc.score:''}" placeholder="分数"></div>`;
+      }).join('')}</div>
+      <div class="modal-foot"><button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="saveScores" data-id="${ex.id}">保存成绩</button></div>`;
+    openText('录入 / 修改成绩',html);
+  },
+  saveScores:d=>{
+    const exId=d.id;
+    document.querySelectorAll('[data-score-stu]').forEach(inp=>{
+      const sid=inp.dataset.scoreStu,val=inp.value.trim();
+      const old=DB.scores.find(x=>x.examId===exId&&x.studentId===sid);
+      if(val===''){if(old)DB.scores=DB.scores.filter(x=>x!==old);return}
+      const n=Number(val);if(!isFinite(n))return;
+      if(old)old.score=n;else DB.scores.push({id:uid(),examId:exId,studentId:sid,score:n});
+    });
+    save();closeModal();render();toast('成绩已保存');
+  },
+  /* 表现 */
+  addNote:()=>{
+    const c=curClass(),stus=DB.students.filter(s=>s.cls===c);
+    if(!stus.length){toast('请先添加学生');return}
+    openForm('记录学生表现',[
+      {name:'studentId',label:'学生',type:'select',options:stus.map(s=>({v:s.id,t:s.name})),required:true,half:true},
+      {name:'date',label:'日期',type:'date',required:true,half:true},
+      {name:'type',label:'类型',type:'select',options:['课堂表现','作业反馈','纪律','表扬','需关注'],half:true},
+      {name:'score',label:'积分增减',type:'number',half:true},
+      {name:'content',label:'具体记录',type:'textarea',required:true}
+    ],d=>{d.score=Number(d.score)||0;d.id=uid();DB.notes.push(d);save();render();toast('记录已保存')},{date:today(),type:'课堂表现',score:1});
+  },
+  delNote:d=>confirmBox('确定删除该记录？',()=>{DB.notes=DB.notes.filter(x=>x.id!==d.id);save();render()}),
+  /* 备课资源 */
+  resCat:d=>{window.__resCat=d.v;render()},
+  resSearch:(d,e)=>{window.__resQ=e.target.value;const pos=e.target.selectionStart;render();const el=$('#resSearch');if(el){el.focus();el.setSelectionRange(pos,pos)}},
+  addResource:()=>openForm('添加备课资料',[
+    {name:'title',label:'资料标题',required:true},
+    {name:'category',label:'分类',type:'select',options:['教案','课件','试题','素材'],half:true},
+    {name:'subject',label:'学科',half:true},
+    {name:'cls',label:'适用班级',type:'select',options:DB.classes,half:true},
+    {name:'tags',label:'标签（逗号分隔）',half:true},
+    {name:'link',label:'在线链接（可选）',ph:'https://'},
+    {name:'content',label:'内容摘要 / 备注',type:'textarea'}
+  ],d=>{d.id=uid();d.updated=today();DB.resources.push(d);save();render();toast('资料已保存')},{category:'教案',cls:curClass(),updated:today()}),
+  editResource:d=>{const r=DB.resources.find(x=>x.id===d.id);if(!r)return;
+    openForm('编辑备课资料',[
+      {name:'title',label:'资料标题',required:true},
+      {name:'category',label:'分类',type:'select',options:['教案','课件','试题','素材'],half:true},
+      {name:'subject',label:'学科',half:true},
+      {name:'cls',label:'适用班级',type:'select',options:DB.classes,half:true},
+      {name:'tags',label:'标签（逗号分隔）',half:true},
+      {name:'link',label:'在线链接（可选）'},
+      {name:'content',label:'内容摘要 / 备注',type:'textarea'}
+    ],f=>{Object.assign(r,f,{updated:today()});save();render();toast('已保存')},r);
+  },
+  delResource:d=>confirmBox('确定删除该资料？',()=>{DB.resources=DB.resources.filter(x=>x.id!==d.id);save();render()}),
+  /* 家校沟通 */
+  genComment:()=>{
+    const stus=DB.students.filter(s=>s.cls===curClass());
+    if(!stus.length){toast('本班暂无学生');return}
+    openForm('生成成长评语',[{name:'studentId',label:'选择学生',type:'select',options:stus.map(s=>({v:s.id,t:s.name})),required:true}],d=>{
+      const s=DB.students.find(x=>x.id===d.studentId);
+      openText(`${s.name} · 成长评语`,`<textarea class="inp" id="genOut" style="min-height:160px">${esc(genComment(s))}</textarea>
+        <div class="modal-foot"><button class="btn" data-act="closeModal">关闭</button><button class="btn primary" data-act="copyText" data-id="genOut">复制评语</button></div>`);
+    });
+  },
+  genNotice:()=>{
+    const cls=$('#noticeClass').value,topic=$('#noticeTopic').value.trim()||'班级通知',body=$('#noticeBody').value.trim();
+    const txt=`【${cls} · ${topic}】\n各位家长好：\n${body||'请留意近期教学安排，督促孩子按时完成学习任务。'}\n—— ${DB.meta.teacher}老师 · ${today()}`;
+    openText('班级通知预览',`<textarea class="inp" id="genOut" style="min-height:160px">${esc(txt)}</textarea>
+      <div class="modal-foot"><button class="btn" data-act="closeModal">关闭</button><button class="btn primary" data-act="copyText" data-id="genOut">复制通知</button><button class="btn" data-act="saveNotice" data-id="genOut">存入沟通记录</button></div>`);
+  },
+  saveNotice:d=>{const txt=($('#'+d.id)||{}).value||'';DB.comms.push({id:uid(),studentId:'',date:today(),type:'班级通知',channel:'班级群',content:txt});save();closeModal();render();toast('已存入沟通记录')},
+  copyText:d=>{const el=$('#'+d.id);if(el){navigator.clipboard?navigator.clipboard.writeText(el.value).then(()=>toast('已复制到剪贴板')).catch(()=>{el.select();document.execCommand('copy');toast('已复制')}):(el.select(),document.execCommand('copy'),toast('已复制'))}},
+  copyComm:d=>{const m=DB.comms.find(x=>x.id===d.id);if(m&&navigator.clipboard)navigator.clipboard.writeText(m.content).then(()=>toast('已复制'))},
+  addComm:()=>openForm('记录家校沟通',[
+    {name:'studentId',label:'关联学生（通知类可不选）',type:'select',options:[{v:'',t:'— 全班 / 不关联 —'},...DB.students.map(s=>({v:s.id,t:s.name+' · '+s.cls}))],half:true},
+    {name:'date',label:'日期',type:'date',required:true,half:true},
+    {name:'type',label:'类型',type:'select',options:['家长反馈','班级通知','成长评语','电话沟通'],half:true},
+    {name:'channel',label:'渠道',type:'select',options:['微信','电话','面谈','班级群'],half:true},
+    {name:'content',label:'沟通内容',type:'textarea',required:true}
+  ],d=>{d.id=uid();DB.comms.push(d);save();render();toast('沟通记录已保存')},{date:today(),type:'家长反馈',channel:'微信'}),
+  delComm:d=>confirmBox('确定删除该沟通记录？',()=>{DB.comms=DB.comms.filter(x=>x.id!==d.id);save();render()}),
+  /* 数据管理 */
+  exportJson:()=>{download(`教师工作台备份_${today()}.json`,JSON.stringify(DB,null,2),'application/json');toast('备份已导出')},
+  importJson:()=>{
+    const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+    inp.onchange=()=>{const f=inp.files[0];if(!f)return;const rd=new FileReader();
+      rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!o||!o.meta||!Array.isArray(o.students))throw new Error('格式不符');
+        confirmBox('导入将覆盖当前全部数据，确定继续？',()=>{DB=o;save();render();toast('数据已导入')});
+      }catch(e){toast('导入失败：文件不是有效的工作台备份')}};
+      rd.readAsText(f,'utf-8')};
+    inp.click();
+  },
+  clearAll:()=>confirmBox('⚠️ 将清空所有学生、成绩、作业等数据且不可恢复，建议先导出备份。确定继续？',()=>{
+    DB={meta:DB.meta,classes:DB.classes,students:[],lessons:[],homework:[],exams:[],scores:[],notes:[],resources:[],comms:[],todos:[],seating:{}};
+    save();render();toast('数据已清空');
+  }),
+  resetDemo:()=>confirmBox('恢复示例数据会覆盖当前内容，确定继续？',()=>{const theme=DB.meta.theme;DB=seed();DB.meta.theme=theme;save();render();toast('已恢复示例数据')}),
+  saveSettings:()=>{DB.meta.teacher=$('#setTeacher').value.trim()||'老师';DB.meta.school=$('#setSchool').value.trim();save();render();toast('设置已保存')}
+};
+/* ========== 全局事件委托 ========== */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const a=t.dataset.act;if(a==='resSearch')return;
+  if(ACT[a]){e.preventDefault();ACT[a](t.dataset,t,e)}
+});
+document.addEventListener('change',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  if(t.dataset.act==='switchClass')ACT.switchClass(t.dataset);
+  if(t.dataset.act==='pickExam')ACT.pickExam(t.dataset);
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='quickSearch')render();
+  if(e.target.dataset&&e.target.dataset.act==='resSearch')ACT.resSearch(e.target.dataset,e);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+/* 座位拖拽互换 */
+document.addEventListener('dragstart',e=>{const s=e.target.closest('.seat.occupied');if(s){window.__dragFrom=Number(s.dataset.i);e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{if(e.target.closest('.seat'))e.preventDefault()});
+document.addEventListener('drop',e=>{
+  const s=e.target.closest('.seat');if(!s||window.__dragFrom==null)return;
+  e.preventDefault();const sd=seatData(curClass()),to=Number(s.dataset.i),from=window.__dragFrom;
+  if(from===to){window.__dragFrom=null;return}
+  [sd.map[from],sd.map[to]]=[sd.map[to],sd.map[from]];
+  window.__dragFrom=null;save();render();toast('座位已互换');
+});
+load();render();
+</script>
+</body>
+</html>
